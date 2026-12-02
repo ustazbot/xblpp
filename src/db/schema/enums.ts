@@ -100,3 +100,13 @@ export const livePlatformEnum = latihan.enum("live_platform", [
   "zoom",
   "google_meet",
 ]);
+export const moduleStatusEnum = latihan.enum("module_status", ["draf", "published"]);
+export const registrationStatusEnum = latihan.enum("registration_status", [
+  "mohon",
+  "disokong",
+  "diluluskan",
+  "ditolak",
+  "tarik_diri",
+  "luput",
+  "arkib",
+]);

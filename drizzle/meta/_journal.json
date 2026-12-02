@@ -57,6 +57,13 @@
       "when": 1784714878889,
       "tag": "0007_rare_smiling_tiger",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796195693987,
+      "tag": "0008_lms_modules_quiz_registrations",
+      "breakpoints": true
     }
   ]
 }

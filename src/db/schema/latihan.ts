@@ -1,4 +1,4 @@
-import { uuid, varchar, text, integer, jsonb, timestamp, time, date } from "drizzle-orm/pg-core";
+import { uuid, varchar, text, integer, jsonb, timestamp, time, date, boolean, unique } from "drizzle-orm/pg-core";
 import { uuidv7 } from "uuidv7";
 import { negeri, users } from "./core";
 import { facilities } from "./aset";
@@ -7,6 +7,8 @@ import {
   deliveryModeEnum,
   courseStatusEnum,
   livePlatformEnum,
+  moduleStatusEnum,
+  registrationStatusEnum,
 } from "./enums";
 
 // Sistem 2 — Pengurusan Latihan. Skop Langkah 8 (Fasa 0): course_categories +
@@ -66,3 +68,71 @@ export const courseSessions = latihan.table("course_sessions", {
   recordingUrl: text("recording_url"),
   qrSecret: varchar("qr_secret", { length: 64 }),
 });
+
+// Kursus online_rakaman — modul video YouTube (PRD v3.1 §8.3).
+export const courseModules = latihan.table("course_modules", {
+  id: uuid("id")
+    .primaryKey()
+    .$defaultFn(() => uuidv7()),
+  courseId: uuid("course_id")
+    .notNull()
+    .references(() => courses.id),
+  title: varchar("title", { length: 255 }).notNull(),
+  youtubeVideoId: varchar("youtube_video_id", { length: 20 }),
+  durationMinutes: integer("duration_minutes").notNull().default(0),
+  orderIndex: integer("order_index").notNull().default(0),
+  status: moduleStatusEnum("status").notNull().default("draf"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Kuiz gate kursus — passing score & had cubaan dikuatkuasakan app-layer (PRD §8.3).
+export const quizzes = latihan.table("quizzes", {
+  id: uuid("id")
+    .primaryKey()
+    .$defaultFn(() => uuidv7()),
+  courseId: uuid("course_id")
+    .notNull()
+    .references(() => courses.id),
+  passingScore: integer("passing_score").notNull(),
+  questions: jsonb("questions").notNull(),
+  attemptsAllowed: integer("attempts_allowed").notNull().default(3),
+});
+
+export const quizAttempts = latihan.table("quiz_attempts", {
+  id: uuid("id")
+    .primaryKey()
+    .$defaultFn(() => uuidv7()),
+  quizId: uuid("quiz_id")
+    .notNull()
+    .references(() => quizzes.id),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id),
+  answers: jsonb("answers").notNull(),
+  score: integer("score").notNull(),
+  passed: boolean("passed").notNull(),
+  attemptedAt: timestamp("attempted_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Pendaftaran/enrollment peserta ke kursus (Struktur Repo §2.3).
+export const registrations = latihan.table(
+  "registrations",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .$defaultFn(() => uuidv7()),
+    courseId: uuid("course_id")
+      .notNull()
+      .references(() => courses.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    status: registrationStatusEnum("status").notNull().default("mohon"),
+    sebabTolak: text("sebab_tolak"),
+    sebabTarikDiri: text("sebab_tarik_diri"),
+    importedLegacy: boolean("imported_legacy").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("registrations_course_user_unique").on(t.courseId, t.userId)],
+);
