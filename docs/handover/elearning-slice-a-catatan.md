@@ -19,7 +19,18 @@ Label UI ialah "e-Learning"; "LMS" hanya dalam kod dan dokumen dalaman.
 
 - Jalankan migration 0000 hingga 0008, isi data contoh, kemudian jalankan 0009. Backfill betul.
 - 11 ujian constraint: 8 gagal seperti dijangka, 3 berjaya seperti dijangka. Termasuk CHECK kandungan, CHECK fail lengkap, unique kuiz akhir, satu cubaan dalam proses, skor wajib bila dihantar, unique module_progress.
-- **Belum diuji** pada data staging atau prod. Pertanyaan baris pada staging dan prod ditolak oleh pemeriksa kebenaran, jadi kiraan sebenar tidak diketahui. Semak dulu sebelum gate staging: jika ada kuiz akhir berganda untuk satu kursus, atau nilai `courses.passing_score`, migration akan gagal atau data hilang.
+- Staging dahulu disemak (baca sahaja): 5 kursus, 0 topik, 0 kuiz, 0 cubaan, 0 pendaftaran, 0 kursus dengan `passing_score`, 0 kuiz berganda. Jadi migration selamat untuk staging.
+- Prod belum disemak. Pertanyaan ke prod ditolak oleh pemeriksa kebenaran. Semak dulu sebelum prod.
+
+## Deploy staging (gate 0009)
+
+| # | Keputusan / workaround | Sebab |
+|---|---|---|
+| 8 | Deploy dari branch `elearning/slice-a-migration-0009` (bukan `main`), guna `gh workflow run deploy.yml --ref ... -f target=staging`. | Commit belum masuk `main`. Run manual langkau guard 8am–6pm, seperti dalam runbook. |
+| 9 | Run pertama gagal di build (lint `no-unused-vars` pada `latihan.ts`). Diperbaiki dalam commit `7f3ed24`. Tiada perubahan DB sebab build gagal sebelum migrate. | `npx tsc` lulus tapi `next lint` belum dijalankan. Mulai sekarang jalankan `npx next lint` sebelum push. |
+| 10 | Staging: migration 0000–0009 (10 rekod), 4 CHECK, partial unique index, `module_progress` wujud, `courses.passing_score` sudah tiada, health 200. | Pengesahan selepas deploy. |
+
+Belum dibuat: merge branch ke `main`; `origin/staging` masih `43d085d`. Prod belum disentuh.
 
 ## Belum selesai (dari Langkah 0)
 
