@@ -327,13 +327,18 @@ ditukar. Cookie `Domain=.blppkemas.com` tak berubah.
 **Peta label baharu:** `elearning` (prod) dan `staging-elearning` (staging).
 Label `lms` / `staging-lms` dibuang dari peta, tiada redirect dari `lms.` (spec).
 
-**DNS yang Bos perlu tambah** (jangan tambah sebelum provider disahkan — runbook
-ini kata HawkDNS, spec kata Shinjiru):
+**DNS yang Bos perlu tambah di HawkDNS** (NS zon disahkan `ns1/ns2.hawkdns.net`,
+semak 2026-12-03; spec kata Shinjiru, tapi itu bukan hosting DNS):
 
 | Host | Rekod | Nota |
 |---|---|---|
 | `elearning.blppkemas.com` | A → `212.47.72.248` | Baharu |
 | `staging-elearning.blppkemas.com` | A → `212.47.72.248` | Baharu |
+
+**Status DNS (semak 2026-12-03):** `elearning.` dan `staging-elearning.` belum
+ada rekod (dijangka). `lms.` dan `staging-lms.` masih resolve ke `212.47.72.248`,
+jadi `lms.` dianggap LIVE sehingga konfigurasi Caddy disahkan. Caddy VPS belum
+dibaca (perlu akses SSH baca sahaja, dengan kebenaran Bos).
 
 **Caddy sasaran** (`/opt/gerakops/caddy/sites/xblpp-blppkemas.caddy`, BELUM
 ditukar):

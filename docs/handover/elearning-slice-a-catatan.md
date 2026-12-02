@@ -37,14 +37,15 @@ Belum dibuat: merge branch ke `main`; `origin/staging` masih `43d085d`. Prod bel
 - Ujian mutasi logAudit di staging belum dibuat (perlu persetujuan dan akaun).
 - logAudit dipanggil selepas insert tanpa transaksi. Keputusan Bos sama ada nak dibungkus dalam transaksi.
 - Storage R2 belum wujud (tiada `storage.ts`, tiada SDK, tiada env).
-- DNS: spec kata Shinjiru, runbook kata zon ialah HawkDNS. Sahkan sebelum tambah rekod `elearning.` dan `staging-elearning.`.
+- DNS: disahkan HawkDNS (NS `ns1/ns2.hawkdns.net`, semak 2026-12-03). Spec kata Shinjiru; sama ada Shinjiru masih registrar belum disahkan. Rekod `elearning.` dan `staging-elearning.` boleh ditambah di HawkDNS.
+- `lms.` dan `staging-lms.` masih resolve ke `212.47.72.248` (semak 2026-12-03). Maka `lms.` dianggap LIVE sehingga konfigurasi Caddy disahkan. Jangan padam rekod atau vhost `lms.` tanpa keputusan Bos.
 
 ## Langkah 2 (subdomain elearning)
 
 | # | Keputusan / workaround | Sebab |
 |---|---|---|
 | 11 | Label host `lms` / `staging-lms` ditukar kepada `elearning` / `staging-elearning` dalam `src/lib/host.ts`. Kunci `lms` dalam `switcherLinksFor` jadi `elearning`. | Spec Langkah 2. Label "LMS" tak boleh muncul dalam URL. |
-| 12 | Tiada redirect dari `lms.`. Label dibuang dari peta, bukan dipetakan ke `elearning.`. | Spec: tak pernah didedahkan. Tapi runbook kata `lms.` LIVE di Caddy. Lihat nota dalam `deploy.md`. |
+| 12 | Tiada redirect dari `lms.`. Label dibuang dari peta, bukan dipetakan ke `elearning.`. | Spec: tak pernah didedahkan. Tapi runbook kata `lms.` LIVE, dan DNS semak 2026-12-03 masih resolve ke VPS. Konfigurasi Caddy belum disahkan. Lihat nota dalam `deploy.md`. |
 | 13 | Caddy VPS dan rekod DNS belum diubah. Runbook dikemas kini dengan urutan langkah. | DNS oleh Bos (spec). Caddy reload menjejaskan 12 site lain, perlu baseline. |
 
 Verifikasi: `npx tsc --noEmit` dan `npx next lint` lulus. Skrip routing ad-hoc
