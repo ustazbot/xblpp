@@ -12,10 +12,19 @@
 \set ON_ERROR_STOP on
 begin;
 
-insert into core.users (id, email, password_hash, nama, status, force_password_change)
-select gen_random_uuid(), :'email', :'hash', :'nama', 'aktif', true
-where exists (select 1 from core.roles where code = 'hq_admin')
-  and not exists (select 1 from core.users where email = :'email');
+-- Cipta user + rekod audit serentak. Audit hanya ditulis bila user BARU dicipta
+-- (re-run tak duplicate). user_id audit = null sebab tiada sesi log masuk (bootstrap).
+with new_user as (
+  insert into core.users (id, email, password_hash, nama, status, force_password_change)
+  select gen_random_uuid(), :'email', :'hash', :'nama', 'aktif', true
+  where exists (select 1 from core.roles where code = 'hq_admin')
+    and not exists (select 1 from core.users where email = :'email')
+  returning id
+)
+insert into core.audit_logs (id, user_id, action, entity_type, entity_id, after)
+select gen_random_uuid(), null, 'bootstrap_hq_admin', 'user', nu.id,
+       jsonb_build_object('email', :'email', 'nama', :'nama', 'role', 'hq_admin')
+from new_user nu;
 
 insert into core.user_roles (id, user_id, role_id)
 select gen_random_uuid(), u.id, r.id
