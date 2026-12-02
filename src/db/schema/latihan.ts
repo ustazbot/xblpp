@@ -108,7 +108,7 @@ export const courseModules = latihan.table(
     status: moduleStatusEnum("status").notNull().default("draf"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [
+  () => [
     check(
       "course_modules_kandungan_ck",
       sql`status = 'draf' OR youtube_video_id IS NOT NULL OR file_key IS NOT NULL OR kandungan IS NOT NULL`,
