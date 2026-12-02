@@ -1,4 +1,18 @@
-import { uuid, varchar, text, integer, jsonb, timestamp, time, date, boolean, unique } from "drizzle-orm/pg-core";
+import {
+  uuid,
+  varchar,
+  text,
+  integer,
+  jsonb,
+  timestamp,
+  time,
+  date,
+  boolean,
+  unique,
+  check,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { uuidv7 } from "uuidv7";
 import { negeri, users } from "./core";
 import { facilities } from "./aset";
@@ -9,6 +23,8 @@ import {
   livePlatformEnum,
   moduleStatusEnum,
   registrationStatusEnum,
+  quizKindEnum,
+  quizAttemptStatusEnum,
 } from "./enums";
 
 // Sistem 2 — Pengurusan Latihan. Skop Langkah 8 (Fasa 0): course_categories +
@@ -43,7 +59,6 @@ export const courses = latihan.table("courses", {
   // null = nasional (bukan terhad satu negeri)
   negeriId: uuid("negeri_id").references(() => negeri.id),
   deliveryMode: deliveryModeEnum("delivery_mode").notNull(),
-  passingScore: integer("passing_score"),
   createdBy: uuid("created_by").references(() => users.id),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -70,49 +85,115 @@ export const courseSessions = latihan.table("course_sessions", {
 });
 
 // Kursus online_rakaman — modul video YouTube (PRD v3.1 §8.3).
-export const courseModules = latihan.table("course_modules", {
-  id: uuid("id")
-    .primaryKey()
-    .$defaultFn(() => uuidv7()),
-  courseId: uuid("course_id")
-    .notNull()
-    .references(() => courses.id),
-  title: varchar("title", { length: 255 }).notNull(),
-  youtubeVideoId: varchar("youtube_video_id", { length: 20 }),
-  durationMinutes: integer("duration_minutes").notNull().default(0),
-  orderIndex: integer("order_index").notNull().default(0),
-  status: moduleStatusEnum("status").notNull().default("draf"),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+// Topik dalam modul kendiri (label UI "Topik"; nama kod kekal course_modules).
+// Satu topik boleh gabung video, ebook (PDF di R2) dan nota — CHECK di bawah
+// pastikan topik yang diterbitkan ada sekurang-kurangnya satu kandungan.
+export const courseModules = latihan.table(
+  "course_modules",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .$defaultFn(() => uuidv7()),
+    courseId: uuid("course_id")
+      .notNull()
+      .references(() => courses.id),
+    title: varchar("title", { length: 255 }).notNull(),
+    youtubeVideoId: varchar("youtube_video_id", { length: 20 }),
+    fileKey: varchar("file_key", { length: 512 }),
+    fileNama: varchar("file_nama", { length: 255 }),
+    fileSaizBytes: integer("file_saiz_bytes"),
+    kandungan: text("kandungan"),
+    durationMinutes: integer("duration_minutes"),
+    orderIndex: integer("order_index").notNull().default(0),
+    status: moduleStatusEnum("status").notNull().default("draf"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check(
+      "course_modules_kandungan_ck",
+      sql`status = 'draf' OR youtube_video_id IS NOT NULL OR file_key IS NOT NULL OR kandungan IS NOT NULL`,
+    ),
+    check(
+      "course_modules_fail_lengkap_ck",
+      sql`(file_key IS NULL AND file_nama IS NULL AND file_saiz_bytes IS NULL) OR (file_key IS NOT NULL AND file_nama IS NOT NULL AND file_saiz_bytes IS NOT NULL)`,
+    ),
+  ],
+);
+
+// Progres peserta per topik (self-paced). Lengkap modul = semua topik published selesai.
+export const moduleProgress = latihan.table(
+  "module_progress",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .$defaultFn(() => uuidv7()),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    moduleId: uuid("module_id")
+      .notNull()
+      .references(() => courseModules.id),
+    completedAt: timestamp("completed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("module_progress_user_module_unique").on(t.userId, t.moduleId)],
+);
 
 // Kuiz gate kursus — passing score & had cubaan dikuatkuasakan app-layer (PRD §8.3).
-export const quizzes = latihan.table("quizzes", {
-  id: uuid("id")
-    .primaryKey()
-    .$defaultFn(() => uuidv7()),
-  courseId: uuid("course_id")
-    .notNull()
-    .references(() => courses.id),
-  passingScore: integer("passing_score").notNull(),
-  questions: jsonb("questions").notNull(),
-  attemptsAllowed: integer("attempts_allowed").notNull().default(3),
-});
+// kind 'akhir' = gate lulus; 'awal' tiada passing score (penilaian awal, Fasa lain).
+export const quizzes = latihan.table(
+  "quizzes",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .$defaultFn(() => uuidv7()),
+    courseId: uuid("course_id")
+      .notNull()
+      .references(() => courses.id),
+    kind: quizKindEnum("kind").notNull(),
+    passingScore: integer("passing_score"),
+    questions: jsonb("questions").notNull(),
+    attemptsAllowed: integer("attempts_allowed").notNull().default(3),
+  },
+  (t) => [
+    unique("quizzes_course_kind_unique").on(t.courseId, t.kind),
+    check("quizzes_passing_score_ck", sql`kind = 'awal' OR passing_score IS NOT NULL`),
+  ],
+);
 
-export const quizAttempts = latihan.table("quiz_attempts", {
-  id: uuid("id")
-    .primaryKey()
-    .$defaultFn(() => uuidv7()),
-  quizId: uuid("quiz_id")
-    .notNull()
-    .references(() => quizzes.id),
-  userId: uuid("user_id")
-    .notNull()
-    .references(() => users.id),
-  answers: jsonb("answers").notNull(),
-  score: integer("score").notNull(),
-  passed: boolean("passed").notNull(),
-  attemptedAt: timestamp("attempted_at", { withTimezone: true }).notNull().defaultNow(),
-});
+// Satu baris = satu cubaan. Cubaan 'dalam_proses' boleh disambung semula selepas
+// login semula; hanya satu cubaan dalam proses dibenarkan per (kuiz, peserta).
+// score & passed NULL selagi dalam proses.
+export const quizAttempts = latihan.table(
+  "quiz_attempts",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .$defaultFn(() => uuidv7()),
+    quizId: uuid("quiz_id")
+      .notNull()
+      .references(() => quizzes.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    attemptNo: integer("attempt_no").notNull(),
+    status: quizAttemptStatusEnum("status").notNull(),
+    answers: jsonb("answers").notNull().default(sql`'{}'::jsonb`),
+    score: integer("score"),
+    passed: boolean("passed"),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    attemptedAt: timestamp("attempted_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("quiz_attempts_quiz_user_no_unique").on(t.quizId, t.userId, t.attemptNo),
+    uniqueIndex("quiz_attempts_satu_dalam_proses_uq")
+      .on(t.quizId, t.userId)
+      .where(sql`status = 'dalam_proses'`),
+    check(
+      "quiz_attempts_skor_ck",
+      sql`status = 'dalam_proses' OR (score IS NOT NULL AND passed IS NOT NULL)`,
+    ),
+  ],
+);
 
 // Pendaftaran/enrollment peserta ke kursus (Struktur Repo §2.3).
 export const registrations = latihan.table(
@@ -131,6 +212,7 @@ export const registrations = latihan.table(
     sebabTolak: text("sebab_tolak"),
     sebabTarikDiri: text("sebab_tarik_diri"),
     importedLegacy: boolean("imported_legacy").notNull().default(false),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
