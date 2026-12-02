@@ -38,3 +38,15 @@ Belum dibuat: merge branch ke `main`; `origin/staging` masih `43d085d`. Prod bel
 - logAudit dipanggil selepas insert tanpa transaksi. Keputusan Bos sama ada nak dibungkus dalam transaksi.
 - Storage R2 belum wujud (tiada `storage.ts`, tiada SDK, tiada env).
 - DNS: spec kata Shinjiru, runbook kata zon ialah HawkDNS. Sahkan sebelum tambah rekod `elearning.` dan `staging-elearning.`.
+
+## Langkah 2 (subdomain elearning)
+
+| # | Keputusan / workaround | Sebab |
+|---|---|---|
+| 11 | Label host `lms` / `staging-lms` ditukar kepada `elearning` / `staging-elearning` dalam `src/lib/host.ts`. Kunci `lms` dalam `switcherLinksFor` jadi `elearning`. | Spec Langkah 2. Label "LMS" tak boleh muncul dalam URL. |
+| 12 | Tiada redirect dari `lms.`. Label dibuang dari peta, bukan dipetakan ke `elearning.`. | Spec: tak pernah didedahkan. Tapi runbook kata `lms.` LIVE di Caddy. Lihat nota dalam `deploy.md`. |
+| 13 | Caddy VPS dan rekod DNS belum diubah. Runbook dikemas kini dengan urutan langkah. | DNS oleh Bos (spec). Caddy reload menjejaskan 12 site lain, perlu baseline. |
+
+Verifikasi: `npx tsc --noEmit` dan `npx next lint` lulus. Skrip routing ad-hoc
+(11 kes: mapping dalaman, switcher, redirect silang, domain lama) lulus. Belum
+diuji dalam browser (perlu DNS dan Caddy).

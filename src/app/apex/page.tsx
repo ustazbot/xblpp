@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ms } from "@/constants/ms";
 
 // Placeholder apex (blppkemas.com root) — awam, tiada auth (rujuk
-// src/middleware.ts). Bina URL aset./lms. drpd host request semasa supaya
+// src/middleware.ts). Bina URL aset./elearning. drpd host request semasa supaya
 // betul pada prod (blppkemas.com) DAN staging tanpa perlu env var berasingan
 // (apex sendiri tiada varian staging — rujuk EXECUTION PLAN Task 1).
 export default function ApexPage() {
@@ -30,7 +30,7 @@ export default function ApexPage() {
           <Link href={`https://aset.${host}`}>{ms.apex.butangAset}</Link>
         </Button>
         <Button asChild size="lg" variant="secondary">
-          <Link href={`https://lms.${host}`}>{ms.apex.butangLatihan}</Link>
+          <Link href={`https://elearning.${host}`}>{ms.apex.butangLatihan}</Link>
         </Button>
       </div>
     </main>

@@ -28,7 +28,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             {ms.nav.aset}
           </Link>
           <Link
-            href={links.lms}
+            href={links.elearning}
             className="rounded-md px-3 py-1.5 text-sm hover:bg-muted"
           >
             {ms.nav.latihan}

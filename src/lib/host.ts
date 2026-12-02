@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 
-// Pemetaan hostname domain baharu (aset./lms./staging-*) <-> laluan dalaman
+// Pemetaan hostname domain baharu (aset./elearning./staging-*) <-> laluan dalaman
 // sedia ada (/aset, /latihan). App kekal path-based dalaman — hanya "alias"
 // luaran berubah ikut subdomain. Domain LAMA (blpp.gerakops.com) tak
 // disentuh langsung: ROOT_DOMAIN tak match host tu, semua fungsi di bawah
@@ -28,20 +28,22 @@ export function subdomainLabel(host: string): string | null {
 }
 
 // "/" root pada subdomain terus masuk subsistem (subdomain ITU pilihan
-// sistem) — lms. hala ke /latihan/portal (bukan /latihan, tiada page bare
+// sistem) — elearning. hala ke /latihan/portal (bukan /latihan, tiada page bare
 // lagi sehingga Fasa 1b bina dashboard admin sebenar untuk sistem latihan).
+// Label "lms" lama SENGAJA tiada dalam peta: tiada redirect dari lms. (spec
+// Slice A Langkah 2).
 const ROOT_PATH_BY_LABEL: Record<string, string> = {
   aset: "/aset",
   "staging-aset": "/aset",
-  lms: "/latihan/portal",
-  "staging-lms": "/latihan/portal",
+  elearning: "/latihan/portal",
+  "staging-elearning": "/latihan/portal",
 };
 
 const PREFIX_BY_LABEL: Record<string, string> = {
   aset: "/aset",
   "staging-aset": "/aset",
-  lms: "/latihan",
-  "staging-lms": "/latihan",
+  elearning: "/latihan",
+  "staging-elearning": "/latihan",
 };
 
 // Laluan "dikongsi" — tak pernah diprefix ikut host (guard/laman sejagat,
@@ -74,7 +76,7 @@ function subsystemOf(internalPath: string): Subsystem | null {
 }
 
 function labelFor(subsystem: Subsystem, staging: boolean): string {
-  const base = subsystem === "aset" ? "aset" : "lms";
+  const base = subsystem === "aset" ? "aset" : "elearning";
   return staging ? `staging-${base}` : base;
 }
 
@@ -89,7 +91,7 @@ function stripPrefix(internalPath: string, subsystem: Subsystem): string {
 // baharu: prefix dibuang (URL luaran bersih) DAN redirect SILANG HOST
 // automatik bila laluan sasaran kepunyaan subsistem lain drpd host semasa
 // (cth. role tanpa akses aset ditolak dari aset.blppkemas.com ke
-// lms.blppkemas.com/portal, bukan laluan dalaman yang bakal 404).
+// elearning.blppkemas.com/portal, bukan laluan dalaman yang bakal 404).
 export function externalUrlFor(req: NextRequest, internalPath: string): URL {
   const host = req.headers.get("host") ?? req.nextUrl.host;
   const search = req.nextUrl.search;
@@ -115,7 +117,7 @@ export function externalUrlFor(req: NextRequest, internalPath: string): URL {
 
 export interface SwitcherLinks {
   aset: string;
-  lms: string;
+  elearning: string;
 }
 
 // Pautan tukar sistem untuk header dikongsi — domain lama (path-based)
@@ -123,12 +125,12 @@ export interface SwitcherLinks {
 // semasa tentukan prod/staging, tiada env var berasingan diperlukan).
 export function switcherLinksFor(host: string): SwitcherLinks {
   if (!isNewDomainHost(host)) {
-    return { aset: "/aset", lms: "/latihan/portal" };
+    return { aset: "/aset", elearning: "/latihan/portal" };
   }
   const label = subdomainLabel(host) ?? "";
   const staging = label.startsWith("staging-");
   return {
     aset: `https://${labelFor("aset", staging)}.${ROOT_DOMAIN}`,
-    lms: `https://${labelFor("latihan", staging)}.${ROOT_DOMAIN}`,
+    elearning: `https://${labelFor("latihan", staging)}.${ROOT_DOMAIN}`,
   };
 }
