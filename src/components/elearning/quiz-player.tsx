@@ -147,7 +147,7 @@ export function QuizPlayer({
           {ms.elearning.kuiz.skor}: {keputusan.score}%
         </p>
         <p
-          className={`text-sm font-semibold ${keputusan.passed ? "text-el-success" : "text-el-red"}`}
+          className={`text-sm font-semibold ${keputusan.passed ? "text-el-navy" : "text-el-red"}`}
         >
           {keputusan.passed ? ms.elearning.kuiz.lulus : ms.elearning.kuiz.belumLulus} · {ms.elearning.kuiz.markahLulus}: {passingScore}%
         </p>

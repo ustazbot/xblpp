@@ -97,7 +97,7 @@ export default async function ModulKursusPage({ params }: { params: { id: string
                   {idx + 1}. {t.title}
                 </h2>
                 {selesai && (
-                  <span className="rounded-full bg-el-navy-tint px-2 py-0.5 text-xs font-semibold text-el-success">
+                  <span className="rounded-full bg-el-navy-tint px-2 py-0.5 text-xs font-semibold text-el-navy">
                     {ms.elearning.modul.selesai}
                   </span>
                 )}

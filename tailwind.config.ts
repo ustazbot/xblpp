@@ -62,18 +62,20 @@ const config: Config = {
             bg: "hsl(var(--status-waitlisted-bg))",
           },
         },
-        // Palet e-Learning (palet B, spec Slice A Langkah 4). Hanya untuk shell peserta & CMS e-Learning.
+        // Palet e-Learning (palet B disejajarkan dengan Kit Reka Bentuk BLPP v2, keputusan Bos).
+        // Tiga warna sahaja: navy, merah, putih hangat. Tiada hijau (PRD v3.1: "palet navy/merah/putih tanpa hijau").
+        // Merah kekal #D7263D (kit v2 #FF5D45 gagal AA untuk teks putih: 3.0:1).
+        // navy-700 ialah navy lebih cerah untuk hover dan pautan (anggaran dari navy, bukan dari color-mix kit).
         el: {
-          navy: "#0E2142",
-          "navy-700": "#1B3A6B",
+          navy: "#16233F",
+          "navy-700": "#2A3B5E",
           red: "#D7263D",
-          ink: "#0F1E38",
+          ink: "#131E36",
           muted: "#5A6985",
           line: "#DFE5EF",
-          bg: "#F5F7FB",
-          "navy-tint": "#EAF0F9",
+          bg: "#F7F5EF",
+          "navy-tint": "#E5E4E1",
           "red-tint": "#FDECEF",
-          success: "#1B7F62",
         },
       },
       fontFamily: {
