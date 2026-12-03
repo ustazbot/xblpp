@@ -62,6 +62,19 @@ const config: Config = {
             bg: "hsl(var(--status-waitlisted-bg))",
           },
         },
+        // Palet e-Learning (palet B, spec Slice A Langkah 4). Hanya untuk shell peserta & CMS e-Learning.
+        el: {
+          navy: "#0E2142",
+          "navy-700": "#1B3A6B",
+          red: "#D7263D",
+          ink: "#0F1E38",
+          muted: "#5A6985",
+          line: "#DFE5EF",
+          bg: "#F5F7FB",
+          "navy-tint": "#EAF0F9",
+          "red-tint": "#FDECEF",
+          success: "#1B7F62",
+        },
       },
       fontFamily: {
         sans: ["var(--font-sans)", "-apple-system", "Segoe UI", "sans-serif"],

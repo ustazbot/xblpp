@@ -45,3 +45,25 @@ export const paginationSchema = z.object({
 export const answersBodySchema = z.object({
   answers: z.record(z.string().min(1).max(64), z.string().min(1).max(64)),
 });
+
+export const quizBodySchema = z
+  .object({
+    passingScore: z.number().int().min(0).max(100),
+    attemptsAllowed: z.number().int().min(1).max(10),
+    questions: questionsSchema,
+  })
+  .refine((b) => new Set(b.questions.map((q) => q.id)).size === b.questions.length, {
+    message: "ID soalan mesti unik",
+    path: ["questions"],
+  });
+
+export const quizPatchSchema = z
+  .object({
+    passingScore: z.number().int().min(0).max(100).optional(),
+    attemptsAllowed: z.number().int().min(1).max(10).optional(),
+    questions: questionsSchema.optional(),
+  })
+  .refine((b) => !b.questions || new Set(b.questions.map((q) => q.id)).size === b.questions.length, {
+    message: "ID soalan mesti unik",
+    path: ["questions"],
+  });
