@@ -4,7 +4,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { courseModules, moduleProgress } from "@/db/schema/latihan";
 import { logAudit } from "@/lib/audit";
-import { loadActiveRegistration, tryMarkCourseCompleted } from "@/lib/latihan-service";
+import { isUuid, loadActiveRegistration, tryMarkCourseCompleted } from "@/lib/latihan-service";
 
 // Tandakan topik selesai. Idempotent: panggilan berulang tak menulis dua kali.
 // Lepas tandakan, cuba tandakan kursus lengkap dalam transaksi yang sama.
@@ -14,6 +14,9 @@ export async function POST(_request: NextRequest, { params }: { params: { id: st
     return Response.json({ error: "Tiada sesi log masuk." }, { status: 401 });
   }
   const userId = session.user.id;
+  if (!isUuid(params.id)) {
+    return Response.json({ error: "Topik tidak dijumpai." }, { status: 404 });
+  }
 
   const [mod] = await db
     .select({ id: courseModules.id, courseId: courseModules.courseId, status: courseModules.status })

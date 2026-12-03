@@ -22,6 +22,12 @@ export function parseStoredQuestions(raw: unknown): QuizQuestion[] {
   return questionsSchema.parse(raw);
 }
 
+// Parameter laluan bukan UUID → 404 (elak ralat Postgres "invalid input syntax for type uuid").
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export function isUuid(value: string): boolean {
+  return UUID_RE.test(value);
+}
+
 export function isUniqueViolation(err: unknown): boolean {
   if (typeof err !== "object" || err === null) return false;
   const direct = (err as { code?: unknown }).code;
@@ -30,6 +36,7 @@ export function isUniqueViolation(err: unknown): boolean {
 }
 
 export async function loadCourse(id: string) {
+  if (!isUuid(id)) return null;
   const [course] = await db
     .select({
       id: courses.id,
@@ -59,12 +66,14 @@ export async function loadActiveRegistration(ex: DbExecutor, userId: string, cou
 }
 
 export async function loadQuiz(id: string) {
+  if (!isUuid(id)) return null;
   const [quiz] = await db.select().from(quizzes).where(eq(quizzes.id, id)).limit(1);
   return quiz ?? null;
 }
 
 // Cubaan milik pengguna ini sahaja. Cubaan orang lain dibalas 404 (elak enumerasi).
 export async function loadOwnedAttempt(attemptId: string, userId: string) {
+  if (!isUuid(attemptId)) return null;
   const [row] = await db
     .select({ attempt: quizAttempts, quiz: quizzes })
     .from(quizAttempts)

@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { quizAttempts, quizzes } from "@/db/schema/latihan";
 import { logAudit } from "@/lib/audit";
 import { gradeAttempt, isPassed, type Answers } from "@/lib/latihan-rules";
-import { parseStoredQuestions, tryMarkCourseCompleted } from "@/lib/latihan-service";
+import { isUuid, parseStoredQuestions, tryMarkCourseCompleted } from "@/lib/latihan-service";
 
 // Hantar cubaan. Penggredan di server sahaja. Kunci baris cubaan (FOR UPDATE)
 // supaya hantar dua kali serentak tak menggandakan skor.
@@ -15,6 +15,9 @@ export async function POST(_request: NextRequest, { params }: { params: { id: st
     return Response.json({ error: "Tiada sesi log masuk." }, { status: 401 });
   }
   const userId = session.user.id;
+  if (!isUuid(params.id)) {
+    return Response.json({ error: "Cubaan tidak dijumpai." }, { status: 404 });
+  }
 
   const outcome = await db.transaction(async (tx) => {
     const [row] = await tx
