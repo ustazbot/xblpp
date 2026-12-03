@@ -313,6 +313,67 @@ async function main() {
     assert.equal(row.n, 1);
   });
 
+  console.log("\nCMS & kawalan edit kuiz");
+  let kuizBaharu = "";
+  await check("peserta tak boleh PATCH topik atau cipta kuiz → 403", async () => {
+    assert.equal((await api("PATCH", `/api/modules/${IDS.m1}`, pa, { title: "Cuba" })).status, 403);
+    assert.equal(
+      (await api("POST", `/api/courses/${C2}/quiz`, pa, { passingScore: 50, attemptsAllowed: 1, questions: [] })).status,
+      403,
+    );
+  });
+  await check("HQ cipta kuiz kursus fizikal → 201; duplikat → 409", async () => {
+    const body = {
+      passingScore: 60,
+      attemptsAllowed: 2,
+      questions: [{ id: "q1", teks: "Soalan", pilihan: [{ id: "a", teks: "Ya" }, { id: "b", teks: "Tidak" }], jawapanBetul: "a" }],
+    };
+    const r = await api("POST", `/api/courses/${C2}/quiz`, hq, body);
+    assert.equal(r.status, 201);
+    kuizBaharu = r.body.item.id;
+    assert.equal((await api("POST", `/api/courses/${C2}/quiz`, hq, body)).status, 409);
+  });
+  await check("cipta kuiz: jawapan betul tak wujud → 400", async () => {
+    const r = await api("POST", `/api/courses/${C2}/quiz`, hq, {
+      passingScore: 60,
+      attemptsAllowed: 2,
+      questions: [{ id: "q9", teks: "X", pilihan: [{ id: "a", teks: "A" }, { id: "b", teks: "B" }], jawapanBetul: "z" }],
+    });
+    assert.equal(r.status, 400);
+  });
+  await check("kuiz baharu tanpa cubaan: edit soalan → 200", async () => {
+    const r = await api("PATCH", `/api/quizzes/${kuizBaharu}`, hq, {
+      questions: [{ id: "q1", teks: "Soalan dikemas kini", pilihan: [{ id: "a", teks: "Ya" }, { id: "b", teks: "Tidak" }], jawapanBetul: "b" }],
+    });
+    assert.equal(r.status, 200);
+  });
+  await check("kuiz utama: edit soalan selepas cubaan dihantar → 409", async () => {
+    const r = await api("PATCH", `/api/quizzes/${Q}`, hq, {
+      questions: [{ id: "s1", teks: "Cuba ubah", pilihan: [{ id: "a", teks: "1" }, { id: "b", teks: "2" }], jawapanBetul: "a" }],
+    });
+    assert.equal(r.status, 409);
+  });
+  await check("kuiz utama: edit markah lulus sahaja → 200", async () => {
+    assert.equal((await api("PATCH", `/api/quizzes/${Q}`, hq, { passingScore: 70 })).status, 200);
+  });
+  await check("kuiz: ID soalan berulang → 400", async () => {
+    const r = await api("PATCH", `/api/quizzes/${kuizBaharu}`, hq, {
+      questions: [
+        { id: "x", teks: "A", pilihan: [{ id: "a", teks: "A" }, { id: "b", teks: "B" }], jawapanBetul: "a" },
+        { id: "x", teks: "B", pilihan: [{ id: "a", teks: "A" }, { id: "b", teks: "B" }], jawapanBetul: "a" },
+      ],
+    });
+    assert.equal(r.status, 400);
+  });
+  await check("HQ: terbitkan topik tanpa kandungan → 400; kemas kini tajuk → 200", async () => {
+    assert.equal((await api("PATCH", `/api/modules/${IDS.m3}`, hq, { status: "published" })).status, 400);
+    assert.equal((await api("PATCH", `/api/modules/${IDS.m3}`, hq, { title: "Topik 3 (kemas kini)" })).status, 200);
+  });
+  await check("peserta tak nampak topik baharu sebelum diterbitkan", async () => {
+    const r = await api("GET", `/api/courses/${C1}/modules?limit=50`, pa);
+    assert.ok(!r.body.items.some((i: any) => i.id === IDS.m3));
+  });
+
   await sql.end();
   console.log(`\nKeputusan: ${passed} lulus, ${failures.length} gagal`);
   if (failures.length > 0) {
