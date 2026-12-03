@@ -5,6 +5,8 @@ export type Action = "create" | "read" | "update" | "delete" | "approve" | "expo
 
 export type Resource =
   | "course"
+  | "module"
+  | "quiz"
   | "registration"
   | "venue"
   | "facility"
@@ -61,6 +63,8 @@ export const PORTAL_ROLES: RoleCode[] = ["penceramah", "peserta"];
 export const PERMISSIONS: Record<RoleCode, Partial<Record<Resource, Action[]>>> = {
   hq_admin: {
     course: ALL,
+    module: ALL,
+    quiz: ALL,
     registration: ["read", "approve", "export"],
     venue: ALL,
     facility: ALL,
@@ -78,6 +82,8 @@ export const PERMISSIONS: Record<RoleCode, Partial<Record<Resource, Action[]>>> 
   },
   admin_negeri: {
     course: ["create", "read", "update", "approve", "export"],
+    module: ["create", "read", "update"],
+    quiz: ["create", "read", "update"],
     registration: ["read", "approve", "export"],
     venue: ALL,
     facility: ALL,
@@ -91,6 +97,8 @@ export const PERMISSIONS: Record<RoleCode, Partial<Record<Resource, Action[]>>> 
   },
   admin_daerah: {
     course: ["create", "read", "update"],
+    module: ["read"],
+    quiz: ["read"],
     registration: ["read", "update"],
     venue: ["read"],
     facility: ["read"],
@@ -124,6 +132,8 @@ export const PERMISSIONS: Record<RoleCode, Partial<Record<Resource, Action[]>>> 
   },
   peserta: {
     course: ["read"],
+    module: ["read"], // hanya kursus yang didaftar — semak di route
+    quiz: ["read"], // hanya kuiz yang didaftar — semak di route
     registration: ["create", "read"], // permohonan sendiri
     venue: ["read"],
     facility: ["read"],
