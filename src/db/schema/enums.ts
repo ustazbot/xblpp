@@ -110,3 +110,8 @@ export const registrationStatusEnum = latihan.enum("registration_status", [
   "luput",
   "arkib",
 ]);
+export const quizKindEnum = latihan.enum("quiz_kind", ["awal", "akhir"]);
+export const quizAttemptStatusEnum = latihan.enum("quiz_attempt_status", [
+  "dalam_proses",
+  "dihantar",
+]);

@@ -65,13 +65,33 @@ export default auth((req) => {
 
   const isGuardedAsetOrLatihan =
     pathname.startsWith("/aset") ||
-    (pathname.startsWith("/latihan") && !pathname.startsWith("/latihan/portal"));
+    (isLatihanPath(pathname) && !isParticipantPath(pathname));
   if (isGuardedAsetOrLatihan && !hasAdminLandingRole(roles)) {
     return redirectTo("/latihan/portal");
   }
 
   return rewriteIfNeeded(req, rawPathname, pathname);
 });
+
+function isUnder(pathname: string, prefix: string): boolean {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
+
+function isLatihanPath(pathname: string): boolean {
+  return isUnder(pathname, "/latihan");
+}
+
+// Laluan peserta e-Learning. Selain ini (termasuk stub admin /latihan/kursus dsb.)
+// = admin/PIC sahaja. Akses per-rekod tetap dikuatkuasa dalam API & page (can() + pendaftaran).
+function isParticipantPath(pathname: string): boolean {
+  return (
+    isUnder(pathname, "/latihan/portal") ||
+    isUnder(pathname, "/latihan/modul") ||
+    isUnder(pathname, "/latihan/kemajuan") ||
+    isUnder(pathname, "/latihan/profil") ||
+    /^\/latihan\/kuiz\/[^/]+$/.test(pathname)
+  );
+}
 
 // Laluan dalaman ("/aset/...", "/latihan/...") berbeza drpd laluan luaran
 // (URL browser pada subdomain) — rewrite (bukan redirect) supaya address

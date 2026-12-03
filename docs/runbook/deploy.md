@@ -316,3 +316,52 @@ logik sama persis dgn staging yang dah teruji.
 - `blpp.gerakops.com` **belum** di-redirect/padam — tunggu tempoh pemerhatian
   subdomain baharu stabil dulu.
 - Tempoh pemerhatian belum ditetapkan — bincang bila nak proceed.
+
+## Slice A Langkah 2: `lms.` → `elearning.` (kod siap, infra BELUM)
+
+Status: kod dalam repo dah ditukar (`src/lib/host.ts`, `src/app/apex/page.tsx`,
+`src/app/(dashboard)/layout.tsx`, `.env.example`). Middleware guna `host.ts`, jadi
+tiada perubahan kod lain. **Belum** dideploy, DNS belum ditambah, Caddy VPS belum
+ditukar. Cookie `Domain=.blppkemas.com` tak berubah.
+
+**Peta label baharu:** `elearning` (prod) dan `staging-elearning` (staging).
+Label `lms` / `staging-lms` dibuang dari peta, tiada redirect dari `lms.` (spec).
+
+**DNS yang Bos perlu tambah di HawkDNS** (NS zon disahkan `ns1/ns2.hawkdns.net`,
+semak 2026-12-03; spec kata Shinjiru, tapi itu bukan hosting DNS):
+
+| Host | Rekod | Nota |
+|---|---|---|
+| `elearning.blppkemas.com` | A → `212.47.72.248` | Baharu |
+| `staging-elearning.blppkemas.com` | A → `212.47.72.248` | Baharu |
+
+**Status DNS (semak 2026-12-03):** `elearning.` dan `staging-elearning.` belum
+ada rekod (dijangka). `lms.` dan `staging-lms.` masih resolve ke `212.47.72.248`,
+jadi `lms.` dianggap LIVE sehingga konfigurasi Caddy disahkan. Caddy VPS belum
+dibaca (perlu akses SSH baca sahaja, dengan kebenaran Bos).
+
+**Caddy sasaran** (`/opt/gerakops/caddy/sites/xblpp-blppkemas.caddy`, BELUM
+ditukar):
+
+```
+aset.blppkemas.com, elearning.blppkemas.com, blppkemas.com {
+    reverse_proxy nextjs_xblpp_prod:3000
+}
+staging-aset.blppkemas.com, staging-elearning.blppkemas.com {
+    reverse_proxy nextjs_xblpp_staging:3000
+}
+```
+
+**Urutan (jangan langkau):**
+1. Bos tambah rekod DNS `elearning.` dan `staging-elearning.`.
+2. Deploy kod baharu ke staging. Sahkan `staging-elearning.blppkemas.com`:
+   portal, switcher, dan redirect silang host (`staging-aset.` → `staging-elearning.`).
+3. Tukar vhost Caddy: tambah `elearning.`, buang `lms.` dan `staging-lms.`.
+   Reload hanya selepas baseline 12 site lain disemak (rujuk atas).
+4. Deploy prod hanya selepas Bos sahkan.
+5. Selepas tempoh pemerhatian, Bos padam rekod `lms.` dan `staging-lms.`.
+
+**Nota:** selepas kod baharu deploy tetapi sebelum langkah 3, `lms.` masih
+dalam Caddy tanpa mapping. Ia tiada prefix, jadi laluan root (`/`) untuk peserta
+akan redirect ke `elearning.` (kesan sampingan `externalUrlFor`, bukan redirect
+yang dirancang). Buang `lms.` dari Caddy serentak dengan langkah 3.

@@ -24,11 +24,15 @@ export function parseClientIp(forwardedFor: string | null): string | null {
 // Urutan panggilan di caller: zod parse → can() check → mutasi → logAudit().
 // Append-only ikut schema (core.audit_logs tiada UPDATE/DELETE) — jangan
 // tulis fungsi update/delete untuk table ni.
-export async function logAudit(params: AuditLogParams): Promise<void> {
+// Optional executor: beri transaksi (tx) supaya logAudit commit/rollback bersama mutasi.
+// Panggilan sedia ada tak berubah (guna db biasa).
+export type AuditExecutor = Pick<typeof db, "insert">;
+
+export async function logAudit(params: AuditLogParams, executor: AuditExecutor = db): Promise<void> {
   const headerList = await headers();
   const ip = parseClientIp(headerList.get("x-forwarded-for"));
 
-  await db.insert(auditLogs).values({
+  await executor.insert(auditLogs).values({
     userId: params.userId,
     action: params.action,
     entityType: params.entityType,
