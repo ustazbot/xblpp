@@ -56,15 +56,20 @@ export async function createVenue(_prevState: ActionState, formData: FormData): 
     return { error: parsed.error.issues[0]?.message ?? ms.ralat.umum };
   }
 
-  const [created] = await db.insert(venues).values(parsed.data).returning({ id: venues.id });
-
-  await logAudit({
-    userId: session.user.id,
-    action: "venue_create",
-    entityType: "venue",
-    entityId: created.id,
-    before: null,
-    after: parsed.data,
+  const created = await db.transaction(async (tx) => {
+    const [row] = await tx.insert(venues).values(parsed.data).returning({ id: venues.id });
+    await logAudit(
+      {
+        userId: session.user.id,
+        action: "venue_create",
+        entityType: "venue",
+        entityId: row.id,
+        before: null,
+        after: parsed.data,
+      },
+      tx,
+    );
+    return row;
   });
 
   if (parsed.data.picUserId) {
@@ -106,18 +111,22 @@ export async function updateVenue(
     return { error: ms.ralat.umum };
   }
 
-  await db
-    .update(venues)
-    .set({ ...parsed.data, updatedAt: new Date() })
-    .where(eq(venues.id, venueId));
-
-  await logAudit({
-    userId: session.user.id,
-    action: "venue_update",
-    entityType: "venue",
-    entityId: venueId,
-    before,
-    after: parsed.data,
+  await db.transaction(async (tx) => {
+    await tx
+      .update(venues)
+      .set({ ...parsed.data, updatedAt: new Date() })
+      .where(eq(venues.id, venueId));
+    await logAudit(
+      {
+        userId: session.user.id,
+        action: "venue_update",
+        entityType: "venue",
+        entityId: venueId,
+        before,
+        after: parsed.data,
+      },
+      tx,
+    );
   });
 
   if (parsed.data.picUserId && parsed.data.picUserId !== before.picUserId) {
@@ -159,18 +168,22 @@ export async function createFacility(
     return { error: parsed.error.issues[0]?.message ?? ms.ralat.umum };
   }
 
-  const [created] = await db
-    .insert(facilities)
-    .values({ ...parsed.data, venueId })
-    .returning({ id: facilities.id });
-
-  await logAudit({
-    userId: session.user.id,
-    action: "facility_create",
-    entityType: "facility",
-    entityId: created.id,
-    before: null,
-    after: { ...parsed.data, venueId },
+  await db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(facilities)
+      .values({ ...parsed.data, venueId })
+      .returning({ id: facilities.id });
+    await logAudit(
+      {
+        userId: session.user.id,
+        action: "facility_create",
+        entityType: "facility",
+        entityId: created.id,
+        before: null,
+        after: { ...parsed.data, venueId },
+      },
+      tx,
+    );
   });
 
   revalidatePath(`/aset/premis/${venueId}`);
@@ -209,15 +222,19 @@ export async function updateFacility(
     return { error: ms.ralat.umum };
   }
 
-  await db.update(facilities).set(parsed.data).where(eq(facilities.id, facilityId));
-
-  await logAudit({
-    userId: session.user.id,
-    action: "facility_update",
-    entityType: "facility",
-    entityId: facilityId,
-    before,
-    after: parsed.data,
+  await db.transaction(async (tx) => {
+    await tx.update(facilities).set(parsed.data).where(eq(facilities.id, facilityId));
+    await logAudit(
+      {
+        userId: session.user.id,
+        action: "facility_update",
+        entityType: "facility",
+        entityId: facilityId,
+        before,
+        after: parsed.data,
+      },
+      tx,
+    );
   });
 
   if (parsed.data.status === "maintenance") {
@@ -275,18 +292,24 @@ async function cascadeMaintenanceNotify(params: {
   const [venue] = await db.select({ nama: venues.nama }).from(venues).where(eq(venues.id, params.venueId)).limit(1);
 
   for (const booking of affected) {
-    await db
-      .update(venueBookings)
-      .set({ status: "perlu_pindah", updatedAt: now })
-      .where(eq(venueBookings.id, booking.id));
-
-    await logAudit({
-      userId: params.actingUserId,
-      action: "booking_maintenance_perlu_pindah",
-      entityType: "venue_booking",
-      entityId: booking.id,
-      before: { status: booking.status },
-      after: { status: "perlu_pindah" },
+    // Notifikasi di luar transaksi: kegagalan hantar email tak boleh
+    // rollback tanda status tempahan + audit yang dah sah.
+    await db.transaction(async (tx) => {
+      await tx
+        .update(venueBookings)
+        .set({ status: "perlu_pindah", updatedAt: now })
+        .where(eq(venueBookings.id, booking.id));
+      await logAudit(
+        {
+          userId: params.actingUserId,
+          action: "booking_maintenance_perlu_pindah",
+          entityType: "venue_booking",
+          entityId: booking.id,
+          before: { status: booking.status },
+          after: { status: "perlu_pindah" },
+        },
+        tx,
+      );
     });
 
     await notify({
