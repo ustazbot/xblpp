@@ -163,22 +163,28 @@ async function insertOneOccurrence(
 
   let created: { id: string };
   try {
-    [created] = await db.insert(venueBookings).values(values).returning({ id: venueBookings.id });
+    created = await db.transaction(async (tx) => {
+      const [row] = await tx.insert(venueBookings).values(values).returning({ id: venueBookings.id });
+      await logAudit(
+        {
+          userId: params.requestedBy,
+          action: "booking_create",
+          entityType: "venue_booking",
+          entityId: row.id,
+          before: null,
+          after: values,
+        },
+        tx,
+      );
+      return row;
+    });
   } catch (err) {
+    // Exclusion violation dilempar dari dalam transaksi; transaksi auto-rollback, jadi tiada audit yatim.
     if (isExclusionViolation(err)) {
       return { ok: false, reason: ms.tempahan.ralat.konflik };
     }
     throw err;
   }
-
-  await logAudit({
-    userId: params.requestedBy,
-    action: "booking_create",
-    entityType: "venue_booking",
-    entityId: created.id,
-    before: null,
-    after: values,
-  });
 
   if (target.picUserId) {
     await notify({
@@ -414,26 +420,30 @@ export async function approveBooking(
       ? { picApprovedBy: session.user.id, picApprovedAt: now }
       : { hqApprovedBy: session.user.id, hqApprovedAt: now };
 
-  await db
-    .update(venueBookings)
-    .set({
-      status: nextStatus,
-      ...stageColumns,
-      // Giliran seterusnya dapat SLA 3 hari bekerja SENDIRI (bukan sambung
-      // baki peringkat sebelum) — peringkat diluluskan penuh tak perlu SLA
-      // lagi (terminal, tiada tindakan menunggu).
-      slaDeadline: nextStatus === "diluluskan" ? undefined : addBusinessDays(now, SLA_BUSINESS_DAYS),
-      updatedAt: now,
-    })
-    .where(eq(venueBookings.id, bookingId));
-
-  await logAudit({
-    userId: session.user.id,
-    action: stage === "pic" ? "booking_approve_pic" : "booking_approve_hq",
-    entityType: "venue_booking",
-    entityId: bookingId,
-    before: { status: booking.status },
-    after: { status: nextStatus },
+  await db.transaction(async (tx) => {
+    await tx
+      .update(venueBookings)
+      .set({
+        status: nextStatus,
+        ...stageColumns,
+        // Giliran seterusnya dapat SLA 3 hari bekerja SENDIRI (bukan sambung
+        // baki peringkat sebelum) — peringkat diluluskan penuh tak perlu SLA
+        // lagi (terminal, tiada tindakan menunggu).
+        slaDeadline: nextStatus === "diluluskan" ? undefined : addBusinessDays(now, SLA_BUSINESS_DAYS),
+        updatedAt: now,
+      })
+      .where(eq(venueBookings.id, bookingId));
+    await logAudit(
+      {
+        userId: session.user.id,
+        action: stage === "pic" ? "booking_approve_pic" : "booking_approve_hq",
+        entityType: "venue_booking",
+        entityId: bookingId,
+        before: { status: booking.status },
+        after: { status: nextStatus },
+      },
+      tx,
+    );
   });
 
   if (stage === "pic") {
@@ -513,24 +523,28 @@ export async function rejectBooking(
   }
 
   const now = new Date();
-  await db
-    .update(venueBookings)
-    .set({
-      status: "ditolak",
-      rejectedBy: session.user.id,
-      rejectedAt: now,
-      rejectionReason,
-      updatedAt: now,
-    })
-    .where(eq(venueBookings.id, bookingId));
-
-  await logAudit({
-    userId: session.user.id,
-    action: "booking_reject",
-    entityType: "venue_booking",
-    entityId: bookingId,
-    before: { status: booking.status },
-    after: { status: "ditolak", rejectionReason },
+  await db.transaction(async (tx) => {
+    await tx
+      .update(venueBookings)
+      .set({
+        status: "ditolak",
+        rejectedBy: session.user.id,
+        rejectedAt: now,
+        rejectionReason,
+        updatedAt: now,
+      })
+      .where(eq(venueBookings.id, bookingId));
+    await logAudit(
+      {
+        userId: session.user.id,
+        action: "booking_reject",
+        entityType: "venue_booking",
+        entityId: bookingId,
+        before: { status: booking.status },
+        after: { status: "ditolak", rejectionReason },
+      },
+      tx,
+    );
   });
 
   await notify({
@@ -597,24 +611,28 @@ export async function cancelBooking(
     return { error: ms.tempahan.ralat.sebabBatalWajib };
   }
 
-  await db
-    .update(venueBookings)
-    .set({
-      status: "dibatalkan",
-      cancelledBy: session.user.id,
-      cancelledAt: now,
-      cancellationReason: cancellationReason || null,
-      updatedAt: now,
-    })
-    .where(eq(venueBookings.id, bookingId));
-
-  await logAudit({
-    userId: session.user.id,
-    action: "booking_cancel",
-    entityType: "venue_booking",
-    entityId: bookingId,
-    before: { status: booking.status },
-    after: { status: "dibatalkan", cancellationReason: cancellationReason || null },
+  await db.transaction(async (tx) => {
+    await tx
+      .update(venueBookings)
+      .set({
+        status: "dibatalkan",
+        cancelledBy: session.user.id,
+        cancelledAt: now,
+        cancellationReason: cancellationReason || null,
+        updatedAt: now,
+      })
+      .where(eq(venueBookings.id, bookingId));
+    await logAudit(
+      {
+        userId: session.user.id,
+        action: "booking_cancel",
+        entityType: "venue_booking",
+        entityId: bookingId,
+        before: { status: booking.status },
+        after: { status: "dibatalkan", cancellationReason: cancellationReason || null },
+      },
+      tx,
+    );
   });
 
   if (booking.target.picUserId) {
