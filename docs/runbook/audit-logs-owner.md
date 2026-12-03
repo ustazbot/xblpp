@@ -1,6 +1,6 @@
 # Pemilik `core.audit_logs`: pisah dari role app
 
-**Status:** dalam PR. Belum dijalankan pada staging atau prod sehingga PR di-merge dan langkah "Cara jalan" dibuat.
+**Status:** dijalankan pada staging dan prod (2026-12-03), sebagai postgres, mengikut "Cara jalan" di bawah. Pengesahan: `xblpp_owner` jadi pemilik, `xblpp_app` UPDATE/DELETE ditolak, health 200.
 
 ## Kenapa
 
