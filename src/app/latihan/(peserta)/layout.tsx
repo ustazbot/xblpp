@@ -1,16 +1,23 @@
+import Link from "next/link";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { switcherLinksFor } from "@/lib/host";
+import { hasAdminLandingRole } from "@/lib/rbac";
 import { ms } from "@/constants/ms";
 import { PesertaNav } from "@/components/elearning/peserta-nav";
 
 // Shell peserta e-Learning (ikut lampiran rujukan KEMAS e-Learning Melaka).
 // Desktop: sidebar navy gelap di kiri. Mudah alih: bar navigasi bawah.
+// Pautan ke dashboard admin hanya untuk peranan admin/PIC/Pengarah.
 export default async function PesertaLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
 
   const nama = session.user.name ?? "";
   const inisial = nama.trim().charAt(0).toUpperCase() || "?";
+  const adaAkesAdmin = hasAdminLandingRole(session.user.roles);
+  const pautanAdmin = switcherLinksFor(headers().get("host") ?? "").aset;
 
   return (
     <div className="flex min-h-screen bg-el-bg text-el-ink">
@@ -28,6 +35,14 @@ export default async function PesertaLayout({ children }: { children: React.Reac
           </div>
           <span className="hidden text-sm text-el-muted md:inline">{ms.elearning.shell.ekosistem}</span>
           <div className="flex items-center gap-3">
+            {adaAkesAdmin && (
+              <Link
+                href={pautanAdmin}
+                className="rounded-md border border-el-line px-3 py-1.5 text-xs font-semibold text-el-navy hover:bg-el-bg"
+              >
+                {ms.elearning.shell.dashboardAdmin}
+              </Link>
+            )}
             <span className="hidden rounded-full bg-el-red-tint px-3 py-1 text-xs font-semibold text-el-red sm:inline">
               {ms.elearning.shell.badgeKendiri}
             </span>
