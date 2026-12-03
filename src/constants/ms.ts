@@ -304,6 +304,7 @@ export const ms = {
       brandAtas: "KEMAS",
       brandBawah: "e-Learning",
       versi: "Versi rintis",
+      dashboardAdmin: "Dashboard admin",
       pasukan: "Bahagian Latihan & Pembangunan Profesional",
     },
     ringkasan: {
