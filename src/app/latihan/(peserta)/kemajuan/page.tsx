@@ -32,7 +32,7 @@ export default async function KemajuanPage() {
                   <p className="font-semibold text-el-ink">{p.title}</p>
                   <span
                     className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-                      p.completedAt ? "bg-el-navy-tint text-el-success" : "text-el-muted"
+                      p.completedAt ? "bg-el-navy-tint text-el-navy" : "text-el-muted"
                     }`}
                   >
                     {p.completedAt ? ms.elearning.kemajuan.lengkap : ms.elearning.kemajuan.belumLengkap}
